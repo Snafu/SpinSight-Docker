@@ -1,0 +1,35 @@
+services:
+  caddy:
+    image: caddy:latest
+    ports:
+      - "8080:80"
+      - "9443:443"
+    volumes:
+      - ./certs:/certs:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    command: >
+      sh -c 'printf "%s\n" "
+      spinsight.lan {
+          tls /certs/selfsigned.crt /certs/selfsigned.key
+          reverse_proxy spinsight:80
+      }
+      " > /etc/caddy/Caddyfile &&
+      caddy fmt --overwrite /etc/caddy/Caddyfile &&
+      caddy run --config /etc/caddy/Caddyfile --adapter caddyfile'
+
+  spinsight:
+    image: spinsight
+    build: .
+    volumes:
+      # Volume for phantom data
+      - spinsight_data:/usr/local/lib/python3.12/site-packages/spinsight
+    expose:
+      - 80
+    #ports:
+    #- 8888:80
+
+volumes:
+  caddy_data:
+  caddy_config:
+  spinsight_data:
